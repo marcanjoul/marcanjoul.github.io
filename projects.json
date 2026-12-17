@@ -185,6 +185,46 @@
       ]
     },
     {
+      "id": "living-pages",
+      "title": "Living Pages",
+      "type": "Augmented reality, team project",
+      "shortType": "Augmented reality",
+      "stack": "Unity, C#, Vuforia",
+      "tagline": "Point a phone at a printed picture book and its pages come to life in 3D.",
+      "about": "An augmented reality picture book for iPhone, built by a team of four for CAP 4111 Augmented Reality at USF. The phone recognizes each printed page and plays its 3D scene on top: a forest with a wandering fox, butterflies and a day-night cycle, and a space page with orbiting planets, a waving alien in a UFO and a meteor shower. I built the launch screen, the printed and on-screen buttons, the UFO and alien, the clouds and grass, and the app icon.",
+      "features": [
+        "Printed buttons: cover one with your hand to press it. Each is its own small Vuforia image target, and a press only counts if it was covered, not moved out of frame",
+        "On-screen buttons as a fallback that slide in for the page in view and show the scene's state",
+        "Tilt a real cup over the forest page to pour rain and regrow the trees",
+        "Day-night cycle with a sunset, a moon and stars",
+        "Most scripts set themselves up in C# at runtime, so the Unity scene needs little manual setup"
+      ],
+      "role": "Interaction and 3D, in a team of four",
+      "team": "Mark Anjoul, Natalia Bryła, Nasif Pervez, Anna Ugay",
+      "year": "2026",
+      "catalog": "MA-007",
+      "label": {
+        "color": "oklch(62% .12 300)"
+      },
+      "sticker": "Cover a button to press it",
+      "logo": "assets/living-pages/icon.webp",
+      "links": [],
+      "gallery": {
+        "type": "images",
+        "frame": "phone",
+        "items": [
+          {
+            "label": "Forest page",
+            "src": "assets/living-pages/forest.webp"
+          },
+          {
+            "label": "Space page",
+            "src": "assets/living-pages/space.webp"
+          }
+        ]
+      }
+    },
+    {
       "id": "ois",
       "title": "OIS Competition",
       "shortTitle": "OIS Competition",

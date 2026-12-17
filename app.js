@@ -1,4 +1,4 @@
-/* The living room: TV credits, records on the wall, tri-fold gatefolds. */
+/* The living room: a real photo, a TV that changes channel, a record on the bench, tri-fold gatefolds. */
 (() => {
   const { gsap, ScrollTrigger } = window;
   gsap.registerPlugin(ScrollTrigger);
@@ -20,11 +20,11 @@
   }
   const scrollToY = (y, smooth = true) => (lenis ? lenis.scrollTo(y, { duration: smooth ? 1.2 : 0, immediate: !smooth }) : window.scrollTo({ top: y, behavior: smooth && !reduce ? 'smooth' : 'auto' }));
 
-  /* ---------- the lamp ---------- */
-  const lamp = $('.lamp');
-  lamp.addEventListener('click', () => {
-    const on = lamp.getAttribute('aria-pressed') !== 'true';
-    lamp.setAttribute('aria-pressed', String(on));
+  /* ---------- the wall switch ---------- */
+  const sw = $('.switch');
+  sw.addEventListener('click', () => {
+    const on = sw.getAttribute('aria-pressed') !== 'true';
+    sw.setAttribute('aria-pressed', String(on));
     root.classList.toggle('is-dark', !on);
   });
 
@@ -63,17 +63,7 @@
       <span class="sleeve-mark">MA</span>
     </${tag}>`;
 
-  const itemHTML = (p) => `
-    <li class="item" data-id="${esc(p.id)}" style="--label:${esc(p.label?.color || '')}">
-      <div class="item-art">
-        <span class="wall-record" aria-hidden="true"></span>
-        ${sleeveHTML(p, 'button', `type="button" aria-label="Open ${esc(p.title)}" aria-haspopup="dialog"`)}
-      </div>
-      <div class="item-caption">
-        <h3 class="item-title">${esc(p.title)}</h3>
-        <p class="item-meta">${esc(p.shortType || p.type)} · ${esc(p.year)}</p>
-      </div>
-    </li>`;
+  const shelfHTML = (p, i) => `<li class="shelf-item" data-i="${i}">${sleeveHTML(p, 'button', `type="button" aria-label="${esc(p.title)}" aria-haspopup="dialog"`)}</li>`;
 
   /* ---------- the gatefold ---------- */
   const layer = $('.gf-layer');
@@ -279,110 +269,87 @@
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
-  /* ---------- the room: TV down, records up, browse sideways, TV back up ---------- */
+  /* ---------- the room: one pinned photo, the TV changes channel as you scroll ----------
+     Stops are: the intro, one per project, then contact. Scrolling snaps between them;
+     clicks and nav links scroll to a stop, so there is only ever one source of truth. */
   const room = $('.room');
-  const tv = $('.tv');
-  const track = $('.track');
-  const intro = $('.screen--intro');
-  const end = $('.screen--end');
-  end.inert = true;
-  let st = null, marks = {}, items = [];
+  const shelf = $('.shelf');
+  const lean = $('.lean');
+  let projects = [], st = null, stop = -1;
+  const nStops = () => projects.length + 2;
 
-  const build = () => {
-    if (st) { st.scrollTrigger.kill(true); st.kill(); }
-    gsap.set([tv, track, '.scroll-cue', '.vinyls-title', '.vinyl-hint', '.ledge', intro, end], { clearProps: 'transform,opacity,visibility' });
-    items.forEach((it) => gsap.set([it, $('.item-art', it), $('.wall-record', it), $('.item-caption', it)], { clearProps: 'transform,opacity,visibility' }));
-    room.classList.add('is-cinema');
-
-    const vh = innerHeight;
-    const dist = Math.max(0, track.scrollWidth - innerWidth);
-    const A = 0.9, B = 0.6, C = dist / vh, D = 0.9;
-    const tD = A + B + C;
-    const focus = () => {
-      const cx = innerWidth / 2;
-      items.forEach((it) => {
-        const art = $('.item-art', it);
-        const r = art.getBoundingClientRect();
-        const f = Math.max(0, 1 - Math.abs(r.left + r.width / 2 - cx) / (r.width * 1.25));
-        gsap.set(art, { scale: 0.9 + 0.14 * f });
-        gsap.set($('.wall-record', it), { xPercent: 34 * f, rotation: 120 * f });
-        gsap.set($('.item-caption', it), { opacity: 0.45 + 0.55 * f });
-      });
-    };
-
-    st = gsap.timeline({
-      scrollTrigger: {
-        trigger: room, pin: true, start: 'top top', end: () => '+=' + (tD + D + 0.3) * vh, scrub: 0.6, anticipatePin: 1,
-        onUpdate: (self) => {
-          const t = self.progress * st.duration();
-          end.inert = t < tD + 0.5;
-          if (t > A - 0.2 && t < tD + 0.4) focus();
-        },
-      },
-    })
-      .to('.scroll-cue', { autoAlpha: 0, duration: 0.15 }, 0)
-      .to(tv, { yPercent: 100, duration: A, ease: 'power2.inOut' }, 0)
-      .fromTo('.ledge', { scaleX: 0, autoAlpha: 0 }, { scaleX: 1, autoAlpha: 1, duration: 0.35, ease: 'expo.out' }, A - 0.15)
-      .fromTo(items, { y: 70, scale: 0.72, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 0.4, stagger: 0.05, ease: 'expo.out' }, A - 0.1)
-      .fromTo(['.vinyls-title', '.vinyl-hint'], { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.25 }, A)
-      .to(track, { x: -dist, duration: C, ease: 'none' }, A + B)
-      .to(items, { y: -40, autoAlpha: 0, duration: 0.3, stagger: 0.02, ease: 'quart.in' }, tD)
-      .to(['.vinyls-title', '.vinyl-hint', '.ledge'], { autoAlpha: 0, duration: 0.25 }, tD)
-      .set(intro, { autoAlpha: 0 }, tD + 0.3)
-      .set(end, { autoAlpha: 1 }, tD + 0.3)
-      .to(tv, { yPercent: 0, duration: D - 0.3, ease: 'power2.inOut' }, tD + 0.3)
-      .to({}, { duration: 0.3 });
-
-    marks = {
-      projects: () => st.scrollTrigger.start + (A + B) * vh,
-      contact: () => st.scrollTrigger.end,
-      item: (i) => st.scrollTrigger.start + (A + B + (items.length > 1 ? (C * i) / (items.length - 1) : 0)) * vh,
-    };
+  const show = (k) => {
+    k = Math.max(0, Math.min(nStops() - 1, k));
+    if (k === stop) return;
+    stop = k;
+    const scene = k === 0 ? 'intro' : k === nStops() - 1 ? 'contact' : 'projects';
+    room.dataset.scene = scene;
+    $('.screen--intro').inert = scene !== 'intro';
+    $('.screen--projects').inert = scene !== 'projects';
+    $('#contact').inert = scene !== 'contact';
+    if (k > 0 && k < nStops() - 1) {
+      const i = k - 1, p = projects[i];
+      shelf.style.setProperty('--i', i);
+      $$('.shelf-item', shelf).forEach((el, j) => el.classList.toggle('is-on', j === i));
+      $('.now-title').textContent = p.title;
+      $('.now-meta').textContent = [p.shortType || p.type, p.year].filter((v) => v && !/^\[/.test(v)).join(' · ');
+      $('.os-n').textContent = i + 1;
+      room.style.setProperty('--tint', p.label?.color || 'oklch(78% .08 250)');
+      lean.innerHTML = sleeveHTML(p, 'button', `type="button" data-i="${i}" aria-label="Open ${esc(p.title)}" aria-haspopup="dialog"`) + '<span class="lean-light" aria-hidden="true"></span>';
+    }
   };
 
-  const cinema = () => room.classList.contains('is-cinema') && st;
+  const stopY = (k) => (st ? st.start + (st.end - st.start) * (k / (nStops() - 1)) : 0);
+  const goTo = (k, smooth = true) => { if (!st) return show(k); scrollToY(stopY(k), smooth); };
+
+  const build = () => {
+    st && st.kill(true);
+    st = ScrollTrigger.create({
+      trigger: room, pin: '.stage', start: 'top top', end: () => '+=' + (nStops() - 1) * innerHeight * 0.6,
+      snap: { snapTo: 1 / (nStops() - 1), duration: { min: 0.2, max: 0.5 }, delay: 0.05, ease: 'power2.out' },
+      onUpdate: (self) => show(Math.round(self.progress * (nStops() - 1))),
+    });
+  };
+
   $$('[data-jump]').forEach((a) => a.addEventListener('click', (e) => {
-    if (!cinema()) return;
+    if (!st) return;
     e.preventDefault();
-    scrollToY(marks[a.dataset.jump]());
+    goTo(a.dataset.jump === 'contact' ? nStops() - 1 : 1);
   }));
-  $('.nav-mark').addEventListener('click', (e) => { e.preventDefault(); scrollToY(0); });
+  $('.nav-mark').addEventListener('click', (e) => { e.preventDefault(); goTo(0); });
   $('.skip').addEventListener('click', (e) => {
-    if (!cinema() || !items[0]) return;
+    if (!st) return;
     e.preventDefault();
-    scrollToY(marks.projects(), false);
-    setTimeout(() => $('.sleeve', items[0]).focus({ preventScroll: true }), 50);
+    goTo(1, false);
+    setTimeout(() => $('.shelf-item .sleeve').focus({ preventScroll: true }), 60);
   });
+
+  const openFrom = (el) => { const i = +el.closest('[data-i]').dataset.i; openGatefold(projects[i], el.closest('.sleeve') || $('.sleeve', el)); };
+  shelf.addEventListener('click', (e) => {
+    const item = e.target.closest('.shelf-item');
+    if (!item) return;
+    const i = +item.dataset.i;
+    if (stop === i + 1) openFrom(item); else goTo(i + 1);
+  });
+  shelf.addEventListener('focusin', (e) => {
+    const item = e.target.closest('.shelf-item');
+    if (item && !open && stop !== +item.dataset.i + 1) goTo(+item.dataset.i + 1, false);
+  });
+  lean.addEventListener('click', (e) => { const b = e.target.closest('.sleeve'); if (b) openFrom(b); });
 
   fetch('projects.json', { cache: 'no-cache' })
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(({ projects }) => {
-      track.innerHTML = projects.map(itemHTML).join('');
-      items = $$('.item', track);
-      const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
-      items.forEach((it, i) => {
-        const sleeve = $('.sleeve', it);
-        sleeve.addEventListener('click', () => openGatefold(byId[it.dataset.id], sleeve));
-        sleeve.addEventListener('focus', () => {
-          if (!cinema() || open) return;
-          const y = marks.item(i);
-          if (Math.abs(window.scrollY - y) > 4) scrollToY(y, false);
-        });
-      });
-      if (!reduce) {
-        build();
-        let w = innerWidth;
-        addEventListener('resize', () => {
-          if (innerWidth === w) return;
-          w = innerWidth;
-          clearTimeout(build.t);
-          build.t = setTimeout(() => { build(); ScrollTrigger.refresh(); }, 200);
-        });
-      }
-      ScrollTrigger.refresh();
+    .then((data) => {
+      projects = data.projects;
+      shelf.innerHTML = projects.map(shelfHTML).join('');
+      $('.os-total').textContent = projects.length;
+      show(1); show(0); // fill the shelf and the leaning sleeve, then start on the intro
+      build();
+      let w = innerWidth;
+      addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; ScrollTrigger.refresh(); } });
     })
     .catch(() => {
-      track.outerHTML = `<p class="vinyls-error">The projects didn’t load. Everything is also on <a href="https://github.com/marcanjoul">GitHub</a>.</p>`;
+      $('.screen--projects').innerHTML = `<p class="os-hint" style="top:45%">The projects didn’t load. Everything is also on <a href="https://github.com/marcanjoul">GitHub</a>.</p>`;
     });
 
   /* ---------- copy email (pointer devices); phones keep mailto ---------- */
