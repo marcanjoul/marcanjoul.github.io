@@ -222,6 +222,13 @@
             "src": "assets/living-pages/space.webp"
           }
         ]
+      },
+      "sleeve": {
+        "layout": "crop",
+        "image": "assets/living-pages/forest.webp",
+        "color": "oklch(62% 0.13 300)",
+        "position": "50% 62%",
+        "tone": "duo"
       }
     },
     {
@@ -492,7 +499,8 @@
         "layout": "crop",
         "image": "assets/hit-predictor/feature-importance.webp",
         "color": "oklch(60% 0.19 27)",
-        "position": "50% 50%"
+        "position": "50% 62%",
+        "zoom": 1.3
       },
       "label": {
         "color": "oklch(90% 0.04 60)"

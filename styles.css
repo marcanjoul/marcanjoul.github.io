@@ -217,6 +217,33 @@ a { color: inherit; }
   .lean { left: 64.2%; }
 }
 
+/* phones: the camera moves into the TV (app.js sets --z from 0 to 1 and lays the TV out in
+   page pixels). Type grows with --z, so the screen reads like a phone app once you're inside. */
+@media (max-aspect-ratio: 1/1) {
+  .tv { --z: 0; }
+  .glass { opacity: calc(.7 * (1 - var(--z))); }
+  .tv::after { opacity: calc(1 - var(--z)); }
+  .screen--intro { padding-top: calc(7cqi + 24svh * var(--z)); }
+  .tv-name { font-size: calc(10cqi + 5cqi * var(--z)); }
+  .tv-roles { font-size: calc(1.6cqi + 1.4cqi * var(--z)); }
+  .credits { top: 46%; opacity: clamp(0, calc((var(--z) - .5) * 2), 1); }
+  .credits-list { gap: 5cqi; padding-inline: 5cqi; }
+  .credits-list dt { font-size: 2.6cqi; }
+  .credits-list dd { font-size: 3.8cqi; }
+  .credits-list .credit-lede dd { font-size: 4.6cqi; }
+  .os-bar { top: calc(4cqi + 16cqi * var(--z)); }
+  .os-title { font-size: calc(2.6cqi + 3cqi * var(--z)); }
+  .os-count { font-size: calc(1.5cqi + 1.8cqi * var(--z)); }
+  .shelf { --w: calc(15cqi + 31cqi * var(--z)); --gap: calc(3.4cqi + 4cqi * var(--z)); top: calc(25% - 3% * var(--z)); }
+  .shelf-item.is-on { scale: calc(1.32 - .16 * var(--z)); }
+  .now { top: calc(70% - 8% * var(--z)); }
+  .now-title { font-size: calc(2.6cqi + 3.6cqi * var(--z)); }
+  .now-meta { font-size: calc(1.55cqi + 2cqi * var(--z)); }
+  .os-hint { font-size: calc(1.3cqi + 1.7cqi * var(--z)); bottom: calc(4cqi + 6cqi * var(--z)); }
+  .is-inside .nav { color: var(--paper); }
+  .is-inside .scroll-cue { opacity: 0; }
+}
+
 .scroll-cue { position: absolute; z-index: 6; left: 50%; bottom: 2.6svh; translate: -50% 0; font-size: 11px; font-weight: 650; letter-spacing: .2em; text-transform: uppercase; color: oklch(35% .01 60); transition: opacity .4s; }
 .room:not([data-scene="intro"]) .scroll-cue, .is-dark .scroll-cue { opacity: 0; }
 
@@ -227,62 +254,51 @@ a { color: inherit; }
   container-type: inline-size; box-shadow: var(--shadow-wall);
 }
 button.sleeve { cursor: pointer; }
-.sleeve::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4;
+.sleeve::after { /* printed on board: fiber noise, a faint ring-wear circle, soft lighter edges */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 8;
   background: radial-gradient(circle, transparent 0 41%, oklch(100% 0 0 / .07) 42% 45.5%, transparent 46.5%), url("assets/textures/noise.webp") 0 0 / 256px;
-  mix-blend-mode: multiply; opacity: .14;
-  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / .2), inset 0 0 14px oklch(0% 0 0 / .08);
+  mix-blend-mode: multiply; opacity: .16;
+  box-shadow: inset 0 0 0 1px oklch(100% 0 0 / .22), inset 0 0 14px oklch(0% 0 0 / .1);
 }
-.sleeve::before {
-  content: ""; position: absolute; inset: -20%; z-index: 5; pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, oklch(100% 0 0 / .22) 47%, oklch(100% 0 0 / .05) 52%, transparent 60%);
+.sleeve::before { /* shrink-wrap glint that sweeps across on hover */
+  content: ""; position: absolute; inset: -20%; z-index: 9; pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, oklch(100% 0 0 / .2) 47%, oklch(100% 0 0 / .05) 52%, transparent 60%);
   transform: translateX(-70%); transition: transform .6s cubic-bezier(.16,1,.3,1);
 }
 @media (hover: hover) and (pointer: fine) { button.sleeve:hover::before { transform: translateX(70%); } }
-.sleeve-cat { position: absolute; z-index: 3; top: 4.5cqi; left: 6cqi; font-size: 3cqi; font-weight: 700; letter-spacing: .14em; opacity: .75; }
-.sleeve-mark { position: absolute; z-index: 3; width: 11cqi; height: 11cqi; border-radius: 50%; border: .55cqi solid currentColor; display: grid; place-items: center; font-stretch: 75%; font-weight: 800; font-size: 3.6cqi; opacity: .85; }
-.sleeve-title { position: absolute; z-index: 3; font-stretch: 75%; font-weight: 800; line-height: .9; letter-spacing: -.01em; }
+
+.sleeve-text { position: absolute; z-index: 4; left: 7cqi; top: 8cqi; display: grid; gap: 1.6cqi; max-width: 48cqi; }
+.sleeve-title { font-stretch: 75%; font-weight: 800; font-size: 9cqi; line-height: .88; letter-spacing: -.01em; }
+.sleeve-sub { font-size: 2.7cqi; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; opacity: .78; line-height: 1.3; }
+.sleeve-cat { position: absolute; z-index: 4; right: 6cqi; top: 3.2cqi; font-size: 2.6cqi; font-weight: 700; letter-spacing: .16em; opacity: .7; font-variant-numeric: tabular-nums; }
+.sleeve-label { position: absolute; z-index: 4; left: 7cqi; bottom: 7cqi; width: 13cqi; aspect-ratio: 1; border-radius: 23%; overflow: hidden;
+  box-shadow: 0 1cqi 2.4cqi oklch(0% 0 0 / .28), inset 0 0 0 .3cqi oklch(100% 0 0 / .15); }
+.sleeve-label img, .sleeve-label svg { width: 100%; height: 100%; display: block; }
 .sleeve-sticker {
-  position: absolute; z-index: 6; right: 7cqi; top: 7cqi; width: 27cqi; aspect-ratio: 1; border-radius: 50%;
+  position: absolute; z-index: 7; right: 6cqi; top: 8cqi; width: 25cqi; aspect-ratio: 1; border-radius: 50%;
   display: grid; place-items: center; padding: 3cqi; text-align: center;
-  background: var(--sticker); color: var(--ink); font-size: 3.6cqi; font-weight: 750; line-height: 1.08;
+  background: var(--sticker); color: var(--ink); font-size: 3.3cqi; font-weight: 750; line-height: 1.08;
   transform: rotate(10deg); box-shadow: 1px 2px 3px oklch(0% 0 0 / .25);
 }
-/* covers: each built around its app icon, each with its own world */
-.icon-tile { position: absolute; z-index: 2; left: 27cqi; top: 26cqi; width: 46cqi; aspect-ratio: 1; border-radius: 22%; overflow: hidden;
-  box-shadow: 0 4cqi 7cqi oklch(0% 0 0 / .32), 0 1cqi 1.5cqi oklch(0% 0 0 / .25), inset 0 0 0 .3cqi oklch(100% 0 0 / .15); }
-.icon-tile img, .icon-tile svg { width: 100%; height: 100%; display: block; }
-.cover-art { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
-.sleeve-title { left: 7cqi; bottom: 7cqi; font-size: 8.5cqi; }
-.sleeve-sub { position: absolute; z-index: 3; left: 7cqi; bottom: 3.4cqi; font-size: 2.8cqi; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; opacity: .75; }
-.sleeve-mark { right: 6cqi; bottom: 6cqi; }
 
-.cover--airborder { background: radial-gradient(circle at 50% 50%, oklch(66% .09 228) 0, transparent 52%), linear-gradient(165deg, oklch(56% .09 232), oklch(34% .07 242)); color: var(--paper); }
-.cover--airborder .cover-art path { fill: none; stroke: oklch(92% .04 220 / .7); stroke-width: .6; stroke-dasharray: 2 2; }
-.cover--airborder .cover-art .runway { stroke: oklch(92% .04 220 / .25); stroke-dasharray: none; stroke-width: .4; }
+/* phone: one real screen, offset right, bleeding off the bottom */
+.sl-phone { position: absolute; z-index: 3; right: 10cqi; top: 34cqi; width: 34cqi; aspect-ratio: 9 / 19.5; padding: 1cqi; border-radius: 5cqi;
+  background: oklch(16% .005 260); box-shadow: -1.5cqi 2cqi 4cqi oklch(0% 0 0 / .35), inset 0 0 0 .25cqi oklch(45% .005 260); }
+.sl-phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 4cqi; }
 
-.cover--appnest { background: repeating-radial-gradient(circle at 50% 49%, transparent 0 4.4cqi, oklch(55% .1 160 / .28) 4.4cqi 4.8cqi), radial-gradient(circle at 50% 49%, oklch(93% .07 165), oklch(76% .1 160)); color: oklch(30% .07 160); }
-.cover--appnest .sleeve-title { top: 7cqi; bottom: auto; }
-.cover--appnest .sleeve-sub { top: 17cqi; bottom: auto; }
+/* crop: full bleed, toned into the sleeve color, with a title strip */
+.sl-crop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.sl-tone-duo { filter: grayscale(1) contrast(1.15) brightness(1.05); mix-blend-mode: multiply; }
+.sl-tone-invert { filter: invert(1) grayscale(1) contrast(1.25); mix-blend-mode: multiply; }
+.sl--crop .sleeve-text { top: auto; left: 0; right: 0; bottom: 0; max-width: none; padding: 5cqi 7cqi 6cqi 24cqi; background: var(--c); }
+.sl--crop .sleeve-label { bottom: 5.5cqi; width: 12cqi; }
+.sl--crop .sleeve-cat { color: oklch(97% .01 85); text-shadow: 0 1px 2px oklch(0% 0 0 / .5); }
 
-.cover--ois { color: oklch(88% .17 92);
-  background: linear-gradient(oklch(100% 0 0 / .05) 1px, transparent 1px) 0 0 / 100% 1.6cqi, linear-gradient(90deg, oklch(70% .15 250 / .12) 1px, transparent 1px) 0 0 / 6cqi 6cqi, linear-gradient(oklch(70% .15 250 / .12) 1px, transparent 1px) 0 0 / 6cqi 6cqi, radial-gradient(circle at 50% 48%, oklch(36% .14 270), oklch(17% .07 265)); }
-.cover--ois::before { /* neon frame */ content: ""; position: absolute; inset: 5cqi; z-index: 1; border: .7cqi solid oklch(70% .17 230); border-radius: 2cqi; box-shadow: 0 0 3cqi oklch(70% .17 230 / .7), inset 0 0 3cqi oklch(70% .17 230 / .5); transform: none; background: none; transition: none; }
-.cover--ois .icon-tile { box-shadow: 0 0 6cqi oklch(70% .2 320 / .6), 0 4cqi 7cqi oklch(0% 0 0 / .5); }
-.cover--ois .sleeve-title { left: 0; right: 0; text-align: center; bottom: 12cqi; letter-spacing: .04em; text-shadow: 0 0 2cqi oklch(85% .17 92 / .6); }
-.cover--ois .sleeve-sub { left: 0; right: 0; text-align: center; bottom: 8cqi; color: oklch(80% .1 230); }
-
-.cover--groov { color: oklch(96% .03 85); background: radial-gradient(circle at 50% 49%, transparent 0 20cqi, oklch(30% .05 40 / .35) 75cqi), repeating-conic-gradient(from 0deg at 50% 49%, oklch(62% .11 42) 0 7.5deg, oklch(70% .11 58) 7.5deg 15deg); }
-
-.cover--spotify { color: var(--paper); background: linear-gradient(160deg, oklch(64% .2 28), oklch(48% .18 25)); }
-.cover--spotify .cover-art rect { fill: oklch(100% 0 0 / .14); }
-.cover--spotify .cover-art path { fill: none; stroke: oklch(100% 0 0 / .55); stroke-width: .7; stroke-dasharray: 2.4 1.6; }
-.cover--spotify .sleeve-title { top: 7cqi; bottom: auto; }
-.cover--spotify .sleeve-sub { top: 17cqi; bottom: auto; }
-
-.cover--noteweb { color: oklch(95% .03 95); background: radial-gradient(circle at 50% 49%, oklch(52% .09 110), oklch(28% .05 115)); }
-.cover--noteweb .cover-art line { stroke: oklch(90% .08 100 / .35); stroke-width: .35; }
-.cover--noteweb .cover-art circle { fill: oklch(90% .1 100 / .7); }
+/* type: the title, huge, on a two-tone split */
+.sl--type { background: linear-gradient(162deg, var(--c) 0 56%, color-mix(in oklch, var(--c), black 22%) 56%); }
+.sl-type { position: absolute; z-index: 2; left: 5cqi; right: 4cqi; bottom: 25cqi; font-stretch: 75%; font-weight: 820; font-size: 27cqi; line-height: .8; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.sl--type .sleeve-title { display: none; }
+.sl--type .sleeve-text { top: auto; bottom: 7cqi; left: 23cqi; }
 
 /* ---------- gatefold: three panels that fold out like a sun visor ---------- */
 .gf-layer { position: fixed; inset: 0; z-index: 100; }
@@ -372,7 +388,4 @@ button.sleeve { cursor: pointer; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-@media (hover: hover) and (pointer: fine) { button.sleeve.cover--ois:hover::before { transform: none; } }
 
-.cover--living-pages { color: oklch(96% .03 150); background: radial-gradient(circle at 50% 46%, oklch(52% .13 300), oklch(30% .1 295) 70%), oklch(30% .1 295); }
-.cover--living-pages .icon-tile { box-shadow: 0 4cqi 8cqi oklch(10% .05 300 / .55), 0 0 0 .3cqi oklch(100% 0 0 / .18); }

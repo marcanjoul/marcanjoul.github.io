@@ -45,23 +45,31 @@
   };
   const iconHTML = (p) => (p.logo ? `<img src="${esc(p.logo)}" alt="" loading="lazy" decoding="async">` : ICONS[p.id] || '');
 
-  /* cover backdrops: each project gets its own world behind the icon */
-  const ART = {
-    airborder: `<svg class="cover-art" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="runway" d="M0 92 L100 74 M0 97 L100 82"/><path d="M-4 86 C 18 44, 58 10, 104 16"/></svg>`,
-    spotify: `<svg class="cover-art" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="6" y="70" width="8" height="30"/><rect x="18" y="58" width="8" height="42"/><rect x="30" y="76" width="8" height="24"/><rect x="42" y="64" width="8" height="36"/><rect x="54" y="80" width="8" height="20"/><rect x="66" y="68" width="8" height="32"/><rect x="78" y="74" width="8" height="26"/><path d="M0 100 L100 0"/></svg>`,
-    noteweb: `<svg class="cover-art" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="8" y1="12" x2="30" y2="26"/><line x1="30" y1="26" x2="18" y2="52"/><line x1="18" y1="52" x2="10" y2="86"/><line x1="70" y1="10" x2="92" y2="24"/><line x1="92" y1="24" x2="84" y2="58"/><line x1="84" y1="58" x2="94" y2="90"/><line x1="30" y1="26" x2="70" y2="10"/><line x1="18" y1="52" x2="50" y2="94"/><line x1="84" y1="58" x2="50" y2="94"/><circle cx="8" cy="12" r="1.2"/><circle cx="30" cy="26" r="1.4"/><circle cx="18" cy="52" r="1.2"/><circle cx="10" cy="86" r="1"/><circle cx="70" cy="10" r="1.2"/><circle cx="92" cy="24" r="1.4"/><circle cx="84" cy="58" r="1.2"/><circle cx="94" cy="90" r="1"/><circle cx="50" cy="94" r="1.4"/></svg>`,
-  };
-
-  const sleeveHTML = (p, tag, extra = '') => `
-    <${tag} class="sleeve cover--${esc(p.id)}" ${extra}>
-      ${ART[p.id] || ''}
-      <span class="sleeve-cat">${esc(p.catalog)}</span>
-      <span class="icon-tile">${iconHTML(p)}</span>
-      <span class="sleeve-title">${esc(p.shortTitle || p.title)}</span>
-      <span class="sleeve-sub">${esc(p.shortType || p.type)}</span>
-      ${p.sticker ? `<span class="sleeve-sticker">${esc(p.sticker)}</span>` : ''}
-      <span class="sleeve-mark">MA</span>
+  /* sleeves: a record-label house style in three layouts, all from p.sleeve
+     phone: the real app screen in a thin phone, bleeding off the bottom
+     crop:  a full-bleed crop of real UI or a chart, toned into the sleeve color (or left as a photo)
+     type:  the title, huge, for projects without a strong screenshot */
+  const lightness = (c = '') => parseFloat((/oklch\(\s*([\d.]+)%/.exec(c) || [])[1] || 50);
+  // type and year, skipping [placeholders] not filled in yet
+  const meta = (p) => [p.shortType || p.type, p.year].filter((v) => v && !/^\[/.test(v)).join(' · ');
+  const sleeveHTML = (p, tag, extra = '') => {
+    const s = p.sleeve || { layout: 'type' };
+    const c = s.color || 'oklch(45% .05 260)';
+    const ink = lightness(c) > 66 ? 'var(--ink)' : 'oklch(97% .01 85)';
+    const title = esc(p.shortTitle || p.title);
+    const art = s.layout === 'phone' && s.image
+      ? `<span class="sl-phone"><img src="${esc(s.image)}" alt="" loading="lazy" decoding="async"></span>`
+      : s.layout === 'crop' && s.image
+        ? `<img class="sl-crop sl-tone-${esc(s.tone || 'duo')}" src="${esc(s.image)}" style="object-position:${esc(s.position || '50% 50%')};scale:${+s.zoom || 1}" alt="" loading="lazy" decoding="async">`
+        : `<span class="sl-type" aria-hidden="true">${title}</span>`;
+    return `<${tag} class="sleeve sl--${esc(s.layout)}" style="--c:${esc(c)};--sleeve-ink:${ink}" ${extra}>
+      ${art}
+      <span class="sleeve-text"><span class="sleeve-title">${title}</span><span class="sleeve-sub">${esc(p.shortType || p.type)}</span></span>
+      <span class="sleeve-cat">${esc(p.catalog || '')}</span>
+      <span class="sleeve-label">${iconHTML(p)}</span>
+      ${p.sticker && !p.sticker.includes('[') ? `<span class="sleeve-sticker">${esc(p.sticker)}</span>` : ''}
     </${tag}>`;
+  };
 
   const shelfHTML = (p, i) => `<li class="shelf-item" data-i="${i}">${sleeveHTML(p, 'button', `type="button" aria-label="${esc(p.title)}" aria-haspopup="dialog"`)}</li>`;
 
@@ -87,7 +95,7 @@
     if (p.caseStudy) links.push(`<a class="btn btn-primary" href="${esc(p.caseStudy)}">Read the case study&nbsp;↗</a>`);
     (p.links || []).forEach((l) => links.push(`<a class="btn btn-secondary" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(linkLabel(l))}&nbsp;↗</a>`));
     return `<div class="gf-icon">${iconHTML(p)}</div>
-      <p class="gf-meta">${esc(p.shortType || p.type)} · ${esc(p.year)}</p>
+      <p class="gf-meta">${esc(meta(p))}</p>
       <h2 class="gf-title" id="gf-title" tabindex="-1">${esc(p.title)}</h2>
       <p class="gf-tagline">${esc(p.tagline)}</p>
       <dl class="gf-credits">${credits}</dl>
@@ -270,70 +278,130 @@
   });
 
   /* ---------- the room: one pinned photo, the TV changes channel as you scroll ----------
-     Stops are: the intro, one per project, then contact. Scrolling snaps between them;
-     clicks and nav links scroll to a stop, so there is only ever one source of truth. */
+     Stops: the intro, one per project, then contact. Phones get one extra stop after the
+     intro, where the camera has moved into the TV and the screen fills the phone.
+     Scrolling snaps between stops; clicks and nav links scroll to a stop. */
   const room = $('.room');
+  const stage = $('.stage');
+  const photo = $('.photo');
+  const tv = $('.tv');
   const shelf = $('.shelf');
   const lean = $('.lean');
-  let projects = [], st = null, stop = -1;
-  const nStops = () => projects.length + 2;
+  const phoneMQ = matchMedia('(max-aspect-ratio: 1/1)');
+  let projects = [], stops = [], st = null, stop = -1, cam = null;
+
+  const makeStops = () => {
+    stops = [{ scene: 'intro' }];
+    if (phoneMQ.matches) stops.push({ scene: 'intro' });
+    projects.forEach((p, i) => stops.push({ scene: 'projects', i }));
+    stops.push({ scene: 'contact' });
+  };
+  const last = () => stops.length - 1;
 
   const show = (k) => {
-    k = Math.max(0, Math.min(nStops() - 1, k));
+    k = Math.max(0, Math.min(last(), k));
     if (k === stop) return;
     stop = k;
-    const scene = k === 0 ? 'intro' : k === nStops() - 1 ? 'contact' : 'projects';
+    const { scene, i } = stops[k];
     room.dataset.scene = scene;
     $('.screen--intro').inert = scene !== 'intro';
     $('.screen--projects').inert = scene !== 'projects';
     $('#contact').inert = scene !== 'contact';
-    if (k > 0 && k < nStops() - 1) {
-      const i = k - 1, p = projects[i];
-      shelf.style.setProperty('--i', i);
-      $$('.shelf-item', shelf).forEach((el, j) => el.classList.toggle('is-on', j === i));
-      $('.now-title').textContent = p.title;
-      $('.now-meta').textContent = [p.shortType || p.type, p.year].filter((v) => v && !/^\[/.test(v)).join(' · ');
-      $('.os-n').textContent = i + 1;
-      room.style.setProperty('--tint', p.label?.color || 'oklch(78% .08 250)');
-      lean.innerHTML = sleeveHTML(p, 'button', `type="button" data-i="${i}" aria-label="Open ${esc(p.title)}" aria-haspopup="dialog"`) + '<span class="lean-light" aria-hidden="true"></span>';
-    }
+    if (scene !== 'projects') return;
+    const p = projects[i];
+    shelf.style.setProperty('--i', i);
+    $$('.shelf-item', shelf).forEach((el, j) => el.classList.toggle('is-on', j === i));
+    $('.now-title').textContent = p.title;
+    $('.now-meta').textContent = meta(p);
+    $('.os-n').textContent = i + 1;
+    room.style.setProperty('--tint', p.label?.color || 'oklch(78% .08 250)');
+    lean.innerHTML = sleeveHTML(p, 'button', `type="button" data-i="${i}" aria-label="Open ${esc(p.title)}" aria-haspopup="dialog"`) + '<span class="lean-light" aria-hidden="true"></span>';
   };
 
-  const stopY = (k) => (st ? st.start + (st.end - st.start) * (k / (nStops() - 1)) : 0);
+  /* the camera, phones only: z = 0 is the whole room, z = 1 is inside the TV.
+     The photo scales and pans toward the TV; the TV itself is laid out in page pixels as the
+     part of its zoomed rectangle that is on screen, so its content reflows instead of scaling. */
+  const ease = (x) => x * x * (3 - 2 * x);
+  const measureCam = () => {
+    if (!phoneMQ.matches) { cam = null; return; }
+    photo.style.transform = '';
+    const pr = photo.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const r0 = { x: pr.left - sr.left + pr.width * .2301, y: pr.top - sr.top + pr.height * .0888, w: pr.width * .514, h: pr.height * .4422 };
+    const c0 = { x: r0.x + r0.w / 2, y: r0.y + r0.h / 2 };
+    const vw = sr.width, vh = sr.height;
+    cam = { r0, c0, vw, vh, smax: Math.max(vw / r0.w, vh / r0.h) * 1.04, ox: c0.x - (pr.left - sr.left), oy: c0.y - (pr.top - sr.top) };
+    photo.style.transformOrigin = `${cam.ox}px ${cam.oy}px`;
+  };
+  const camera = (z) => {
+    if (!cam) return;
+    const e = ease(Math.max(0, Math.min(1, z)));
+    const S = 1 + (cam.smax - 1) * e;
+    const cx = cam.c0.x + (cam.vw / 2 - cam.c0.x) * e, cy = cam.c0.y + (cam.vh / 2 - cam.c0.y) * e;
+    photo.style.transform = `translate(${cx - cam.c0.x}px, ${cy - cam.c0.y}px) scale(${S})`;
+    const w = cam.r0.w * S, h = cam.r0.h * S;
+    const x1 = Math.max(0, cx - w / 2), y1 = Math.max(0, cy - h / 2);
+    const x2 = Math.min(cam.vw, cx + w / 2), y2 = Math.min(cam.vh, cy + h / 2);
+    Object.assign(tv.style, { left: `${x1}px`, top: `${y1}px`, width: `${x2 - x1}px`, height: `${y2 - y1}px` });
+    tv.style.setProperty('--z', e.toFixed(3));
+    tv.classList.toggle('is-full', e > 0.98);
+    root.classList.toggle('is-inside', e > 0.6);
+  };
+  // phones keep the TV in the stage (outside the zooming photo); bigger screens keep it on the photo
+  const placeTV = () => {
+    if (phoneMQ.matches) { if (tv.parentNode !== stage) stage.insertBefore(tv, $('.scroll-cue')); }
+    else {
+      if (tv.parentNode !== photo) photo.insertBefore(tv, lean);
+      tv.removeAttribute('style'); photo.style.transform = ''; tv.classList.remove('is-full'); root.classList.remove('is-inside');
+    }
+  };
+  const zoomAt = (pos) => (pos <= 1 ? pos : pos >= last() - 1 ? last() - pos : 1);
+
+  const stopY = (k) => (st ? st.start + (st.end - st.start) * (k / last()) : 0);
   const goTo = (k, smooth = true) => { if (!st) return show(k); scrollToY(stopY(k), smooth); };
 
   const build = () => {
+    const keep = stops[stop] ? { ...stops[stop] } : null;
     st && st.kill(true);
+    makeStops(); placeTV(); measureCam();
+    stop = -1;
     st = ScrollTrigger.create({
-      trigger: room, pin: '.stage', start: 'top top', end: () => '+=' + (nStops() - 1) * innerHeight * 0.6,
-      snap: { snapTo: 1 / (nStops() - 1), duration: { min: 0.2, max: 0.5 }, delay: 0.05, ease: 'power2.out' },
-      onUpdate: (self) => show(Math.round(self.progress * (nStops() - 1))),
+      trigger: room, pin: stage, start: 'top top', end: () => '+=' + last() * innerHeight * 0.6,
+      snap: { snapTo: 1 / last(), duration: { min: 0.2, max: 0.5 }, delay: 0.05, ease: 'power2.out' },
+      onUpdate: (self) => {
+        const pos = self.progress * last();
+        show(Math.round(pos));
+        camera(reduce ? (zoomAt(Math.round(pos)) > 0.5 ? 1 : 0) : zoomAt(pos));
+      },
+      onRefresh: (self) => { measureCam(); camera(zoomAt(self.progress * last())); },
     });
+    show(keep ? Math.max(0, stops.findIndex((s) => s.scene === keep.scene && s.i === keep.i)) : 0);
+    camera(zoomAt(st.progress * last()));
   };
 
   $$('[data-jump]').forEach((a) => a.addEventListener('click', (e) => {
     if (!st) return;
     e.preventDefault();
-    goTo(a.dataset.jump === 'contact' ? nStops() - 1 : 1);
+    goTo(a.dataset.jump === 'contact' ? last() : stops.findIndex((s) => s.scene === 'projects'));
   }));
   $('.nav-mark').addEventListener('click', (e) => { e.preventDefault(); goTo(0); });
   $('.skip').addEventListener('click', (e) => {
     if (!st) return;
     e.preventDefault();
-    goTo(1, false);
+    goTo(stops.findIndex((s) => s.scene === 'projects'), false);
     setTimeout(() => $('.shelf-item .sleeve').focus({ preventScroll: true }), 60);
   });
 
+  const stopOf = (i) => stops.findIndex((s) => s.scene === 'projects' && s.i === i);
   const openFrom = (el) => { const i = +el.closest('[data-i]').dataset.i; openGatefold(projects[i], el.closest('.sleeve') || $('.sleeve', el)); };
   shelf.addEventListener('click', (e) => {
     const item = e.target.closest('.shelf-item');
     if (!item) return;
     const i = +item.dataset.i;
-    if (stop === i + 1) openFrom(item); else goTo(i + 1);
+    if (stop === stopOf(i)) openFrom(item); else goTo(stopOf(i));
   });
   shelf.addEventListener('focusin', (e) => {
     const item = e.target.closest('.shelf-item');
-    if (item && !open && stop !== +item.dataset.i + 1) goTo(+item.dataset.i + 1, false);
+    if (item && !open && stop !== stopOf(+item.dataset.i)) goTo(stopOf(+item.dataset.i), false);
   });
   lean.addEventListener('click', (e) => { const b = e.target.closest('.sleeve'); if (b) openFrom(b); });
 
@@ -343,10 +411,16 @@
       projects = data.projects;
       shelf.innerHTML = projects.map(shelfHTML).join('');
       $('.os-total').textContent = projects.length;
-      show(1); show(0); // fill the shelf and the leaning sleeve, then start on the intro
+      makeStops(); show(stops.findIndex((s) => s.scene === 'projects')); // fill the shelf and the leaning sleeve
+      stop = -1; // then start on the intro
       build();
-      let w = innerWidth;
-      addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; ScrollTrigger.refresh(); } });
+      let w = innerWidth, phone = phoneMQ.matches;
+      addEventListener('resize', () => {
+        if (innerWidth === w && phoneMQ.matches === phone) return;
+        w = innerWidth;
+        if (phoneMQ.matches !== phone) { phone = phoneMQ.matches; build(); }
+        ScrollTrigger.refresh();
+      });
     })
     .catch(() => {
       $('.screen--projects').innerHTML = `<p class="os-hint" style="top:45%">The projects didn’t load. Everything is also on <a href="https://github.com/marcanjoul">GitHub</a>.</p>`;
